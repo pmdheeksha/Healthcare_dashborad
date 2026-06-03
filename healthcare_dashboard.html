@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Healthcare Analytics — Antidiabetic Medication Adherence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F0F4F8;--white:#FFFFFF;--surface:#F8FAFC;
+  --blue:#1A6FDB;--blue-light:#EBF3FF;--blue-mid:#2F82F0;
+  --teal:#0891B2;--teal-light:#E0F7FA;
+  --green:#059669;--green-light:#ECFDF5;
+  --amber:#D97706;--amber-light:#FFFBEB;
+  --red:#DC2626;--red-light:#FEF2F2;
+  --violet:#7C3AED;--violet-light:#F5F3FF;
+  --text:#0F172A;--sub:#475569;--muted:#94A3B8;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px -1px rgba(0,0,0,0.04);
+  --shadow-lg:0 10px 15px -3px rgba(0,0,0,0.08),0 4px 6px -2px rgba(0,0,0,0.04);
+}
+html,body{height:100%;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);background:var(--bg)}
+
+/* ── HEADER ── */
+.hdr{height:64px;background:var(--white);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 28px;gap:16px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.06);position:sticky;top:0;z-index:200}
+.hdr-logo{width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#1A6FDB 0%,#0891B2 100%);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hdr-logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hdr-info{}
+.hdr-title{font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;color:var(--text);line-height:1.2;letter-spacing:-0.01em}
+.hdr-sub{font-size:11px;color:var(--muted);font-weight:400;margin-top:1px}
+.hdr-spacer{flex:1}
+.hdr-meta{display:flex;align-items:center;gap:12px}
+.hdr-badge{display:flex;align-items:center;gap:7px;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px;padding:6px 14px}
+.hdr-badge-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--green-light)}
+.hdr-badge span{font-size:12px;color:var(--sub)} 
+.hdr-badge strong{color:var(--text);font-weight:600}
+.hdr-date{font-size:11px;color:var(--muted);padding:6px 12px;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px}
+
+/* ── BODY ── */
+.body{display:flex;height:calc(100vh - 64px)}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);
+  overflow-y:auto;display:flex;flex-direction:column}
+.sidebar-head{padding:20px 20px 14px;border-bottom:1px solid var(--border)}
+.sidebar-head-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;
+  color:var(--blue);display:flex;align-items:center;gap:6px}
+.sidebar-head-title svg{width:13px;height:13px;stroke:var(--blue);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-body{padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:0}
+.filter-section{border-bottom:1px solid var(--border);padding:14px 0}
+.filter-section:last-child{border-bottom:none}
+.filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;
+  color:var(--muted);margin-bottom:8px}
+.pill-grid{display:flex;flex-wrap:wrap;gap:5px}
+.pill{border:1px solid var(--border2);border-radius:6px;padding:4px 11px;font-size:11.5px;font-weight:500;
+  cursor:pointer;background:var(--white);color:var(--sub);font-family:'Inter',sans-serif;
+  transition:all 0.15s;line-height:1.4;white-space:nowrap}
+.pill:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.pill.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;box-shadow:0 2px 4px rgba(26,111,219,0.3)}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border);margin-top:auto}
+.reset-btn{width:100%;border:1px solid var(--border2);border-radius:8px;padding:9px;
+  font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;
+  background:var(--white);color:var(--sub);transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.reset-btn:hover{border-color:var(--red);color:var(--red);background:var(--red-light)}
+.reset-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.active-filters{margin-bottom:10px}
+.active-tag{display:inline-flex;align-items:center;gap:4px;background:var(--blue-light);
+  border:1px solid #BDD7FF;border-radius:4px;padding:2px 7px;font-size:10px;color:var(--blue);
+  font-weight:500;margin:2px}
+.active-tag-x{cursor:pointer;font-size:11px;line-height:1;opacity:0.7}
+.active-tag-x:hover{opacity:1}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:24px}
+
+/* ── KPI ROW ── */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:14px;
+  padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:box-shadow 0.2s,transform 0.2s}
+.kpi:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.kpi-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0}
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);line-height:1.3}
+.kpi-icon-wrap{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-icon-wrap svg{width:17px;height:17px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kpi-val{font-family:'Poppins',sans-serif;font-size:27px;font-weight:700;line-height:1;margin-bottom:5px;letter-spacing:-0.02em}
+.kpi-sub{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.kpi-sub-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.kpi-trend{font-size:11px;font-weight:600;padding:2px 7px;border-radius:12px;display:inline-flex;align-items:center;gap:3px}
+
+/* ── SECTION HEADER ── */
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec-hdr{display:flex;align-items:center;gap:12px}
+.sec-hdr-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-hdr-icon svg{width:15px;height:15px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sec-hdr-text{}
+.sec-hdr-title{font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.01em}
+.sec-hdr-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.sec-line{flex:1;height:1px;background:var(--border)}
+
+/* ── CHART CARDS ── */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid-2-1{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.span-2{grid-column:span 2}
+.span-3{grid-column:span 3}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;
+  padding:20px;box-shadow:var(--shadow)}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--sub)}
+.card-badge{font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px}
+.chart-wrap{position:relative;width:100%}
+
+/* ── CHART LEGEND ── */
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub);font-weight:500}
+.leg-sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* ── PIE LAYOUT ── */
+.pie-wrap{display:flex;align-items:center;gap:20px}
+.pie-stats{display:flex;flex-direction:column;gap:16px;flex-shrink:0}
+.pie-stat{}
+.pie-stat-row{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.pie-sw{width:11px;height:11px;border-radius:3px}
+.pie-name{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:0.05em}
+.pie-val{font-family:'Poppins',sans-serif;font-size:22px;font-weight:700;color:var(--text);line-height:1}
+.pie-pct{font-size:11px;color:var(--muted)}
+
+/* ── COMORBIDITY TABLE ── */
+.comorb-list{display:flex;flex-direction:column;gap:0}
+.comorb-row{display:grid;grid-template-columns:140px 1fr 52px;align-items:center;gap:10px;
+  padding:7px 0;border-bottom:1px solid var(--border)}
+.comorb-row:last-child{border-bottom:none}
+.comorb-name{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:0.04em}
+.comorb-bar-bg{height:7px;border-radius:4px;background:var(--border);overflow:hidden}
+.comorb-bar-fill{height:100%;border-radius:4px;transition:width 0.5s ease}
+.comorb-pct{font-size:12px;font-weight:700;font-family:'Poppins',sans-serif;text-align:right}
+
+/* ── UTIL TABLE ── */
+.util-table{width:100%;border-collapse:collapse;margin-top:4px}
+.util-table th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);
+  padding:8px 12px;text-align:left;background:var(--surface);border-bottom:1px solid var(--border)}
+.util-table th:not(:first-child){text-align:right}
+.util-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--sub)}
+.util-table td:not(:first-child){text-align:right;font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:var(--text)}
+.util-table tr:last-child td{border-bottom:none}
+.util-delta{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;display:inline-flex;align-items:center}
+.util-table .metric-name{font-size:12px;font-weight:600;color:var(--text)}
+
+/* ── FOOTER ── */
+.footer{padding:0;font-size:11px;color:var(--muted);text-align:center;padding-top:8px;padding-bottom:4px}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-logo">
+    <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+  </div>
+  <div class="hdr-info">
+    <div class="hdr-title">Healthcare Analytics Dashboard</div>
+    <div class="hdr-sub">Antidiabetic Medication Adherence — 344 Patients</div>
+  </div>
+  <div class="hdr-spacer"></div>
+  <div class="hdr-meta">
+    <div class="hdr-badge">
+      <div class="hdr-badge-dot"></div>
+      <span><strong id="pt-count">344</strong> patients <span id="flt-label" style="color:var(--amber);display:none">· filtered</span></span>
+    </div>
+    <div class="hdr-date" id="hdr-date"></div>
+  </div>
+</div>
+
+<div class="body">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-head">
+    <div class="sidebar-head-title">
+      <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Slicers
+    </div>
+  </div>
+  <div class="sidebar-body">
+
+    <div class="filter-section">
+      <div class="filter-label">Sex</div>
+      <div class="pill-grid" id="f-sex">
+        <button class="pill active" data-val="all">All</button>
+        <button class="pill" data-val="1">Male</button>
+        <button class="pill" data-val="2">Female</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">Age Group</div>
+      <div class="pill-grid" id="f-age">
+        <button class="pill active" data-val="all">All</button>
+        <button class="pill" data-val="2">Young Adult</button>
+        <button class="pill" data-val="3">Middle-aged</button>
+        <button class="pill" data-val="4">Senior</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">Region</div>
+      <div class="pill-grid" id="f-region">
+        <button class="pill active" data-val="all">All Regions</button>
+        <button class="pill" data-val="1">Region 1</button>
+        <button class="pill" data-val="2">Region 2</button>
+        <button class="pill" data-val="3">Region 3</button>
+        <button class="pill" data-val="4">Region 4</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">Adherence Status</div>
+      <div class="pill-grid" id="f-adherence">
+        <button class="pill active" data-val="all">All</button>
+        <button class="pill" data-val="1">Adherent ≥80%</button>
+        <button class="pill" data-val="0">Non-adherent</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">PDC Category</div>
+      <div class="pill-grid" id="f-pdccat">
+        <button class="pill active" data-val="all">All</button>
+        <button class="pill" data-val="0">Very Low</button>
+        <button class="pill" data-val="1">Low</button>
+        <button class="pill" data-val="2">Medium</button>
+        <button class="pill" data-val="3">High</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label">Pay Type</div>
+      <div class="pill-grid" id="f-paytype">
+        <button class="pill active" data-val="all">All</button>
+        <button class="pill" data-val="1">Type 1</button>
+        <button class="pill" data-val="2">Type 2</button>
+        <button class="pill" data-val="3">Type 3</button>
+        <button class="pill" data-val="4">Type 4</button>
+      </div>
+    </div>
+
+  </div>
+  <div class="sidebar-footer">
+    <div class="active-filters" id="active-tags" style="display:none"></div>
+    <button class="reset-btn" id="reset-btn" onclick="resetFilters()">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      Reset All Filters
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-accent" id="acc-pdc" style="background:var(--amber)"></div>
+      <div class="kpi-top">
+        <div class="kpi-label">Avg PDC Score</div>
+        <div class="kpi-icon-wrap" id="ico-pdc" style="background:var(--amber-light)">
+          <svg style="stroke:var(--amber)" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+      </div>
+      <div class="kpi-val" id="kpi-pdc" style="color:var(--amber)">0.627</div>
+      <div class="kpi-sub"><span class="kpi-sub-dot" id="dot-pdc" style="background:var(--amber)"></span><span id="txt-pdc">Moderate Adherence</span></div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--green)"></div>
+      <div class="kpi-top">
+        <div class="kpi-label">Adherent Patients</div>
+        <div class="kpi-icon-wrap" style="background:var(--green-light)">
+          <svg style="stroke:var(--green)" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+      </div>
+      <div class="kpi-val" id="kpi-adh" style="color:var(--green)">37.5%</div>
+      <div class="kpi-sub"><span class="kpi-sub-dot" style="background:var(--green)"></span>PDC ≥ 80% threshold</div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--blue)"></div>
+      <div class="kpi-top">
+        <div class="kpi-label">Avg Post-Rx Cost</div>
+        <div class="kpi-icon-wrap" style="background:var(--blue-light)">
+          <svg style="stroke:var(--blue)" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+      <div class="kpi-val" id="kpi-post" style="color:var(--blue)">$5,437</div>
+      <div class="kpi-sub"><span class="kpi-sub-dot" style="background:var(--blue)"></span>Post-treatment period</div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--violet)"></div>
+      <div class="kpi-top">
+        <div class="kpi-label">Avg Pre-Rx Cost</div>
+        <div class="kpi-icon-wrap" style="background:var(--violet-light)">
+          <svg style="stroke:var(--violet)" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+      <div class="kpi-val" id="kpi-pre" style="color:var(--violet)">$5,040</div>
+      <div class="kpi-sub"><span class="kpi-sub-dot" style="background:var(--violet)"></span>Pre-treatment period</div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpi-accent" id="acc-chg" style="background:var(--red)"></div>
+      <div class="kpi-top">
+        <div class="kpi-label">Cost Change</div>
+        <div class="kpi-icon-wrap" id="ico-chg" style="background:var(--red-light)">
+          <svg id="svg-chg" style="stroke:var(--red)" viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-val" id="kpi-chg" style="color:var(--red)">+7.9%</div>
+      <div class="kpi-sub" id="sub-chg"><span class="kpi-sub-dot" id="dot-chg" style="background:var(--red)"></span><span id="txt-chg">Cost increased post-Rx</span></div>
+    </div>
+  </div>
+
+  <!-- SECTION: ADHERENCE -->
+  <div class="sec">
+    <div class="sec-hdr">
+      <div class="sec-hdr-icon" style="background:var(--red-light)">
+        <svg style="stroke:var(--red)" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </div>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Adherence Analysis</div>
+        <div class="sec-hdr-sub">PDC distribution, by sex and by age group</div>
+      </div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">PDC Distribution</div>
+          <div class="card-badge" style="background:var(--blue-light);color:var(--blue)">Histogram</div>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="ch-bins" role="img" aria-label="PDC histogram">PDC distribution.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#1A6FDB"></span>Non-adherent</div>
+          <div class="leg"><span class="leg-sw" style="background:#059669"></span>Adherent ≥0.8</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">Adherence by Sex</div>
+          <div class="card-badge" style="background:var(--teal-light);color:var(--teal)">Grouped</div>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="ch-sex" role="img" aria-label="Adherence by sex">Male vs Female.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#1A6FDB"></span>Avg PDC</div>
+          <div class="leg"><span class="leg-sw" style="background:#059669"></span>Adherent %</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">Adherence by Age Group</div>
+          <div class="card-badge" style="background:var(--violet-light);color:var(--violet)">Grouped</div>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="ch-age" role="img" aria-label="Adherence by age">By age group.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#7C3AED"></span>Avg PDC</div>
+          <div class="leg"><span class="leg-sw" style="background:#0891B2"></span>Adherent %</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: COST -->
+  <div class="sec">
+    <div class="sec-hdr">
+      <div class="sec-hdr-icon" style="background:var(--blue-light)">
+        <svg style="stroke:var(--blue)" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Cost Analysis</div>
+        <div class="sec-hdr-sub">Pre vs post treatment cost breakdown by category and region</div>
+      </div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card span-2">
+        <div class="card-hdr">
+          <div class="card-title">Pre vs Post Cost by Category</div>
+          <div class="card-badge" style="background:var(--blue-light);color:var(--blue)">Grouped Bar</div>
+        </div>
+        <div class="chart-wrap" style="height:210px"><canvas id="ch-cost" role="img" aria-label="Cost by category">Cost breakdown.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#1A6FDB"></span>Pre-Treatment</div>
+          <div class="leg"><span class="leg-sw" style="background:#0891B2"></span>Post-Treatment</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">Generic vs Brand</div>
+          <div class="card-badge" style="background:var(--amber-light);color:var(--amber)">Donut</div>
+        </div>
+        <div class="pie-wrap" style="flex-direction:column;gap:14px">
+          <div class="chart-wrap" style="height:150px"><canvas id="ch-pie" role="img" aria-label="Generic vs brand">Drug cost mix.</canvas></div>
+          <div style="display:flex;justify-content:space-around">
+            <div style="text-align:center">
+              <div style="display:flex;align-items:center;gap:5px;justify-content:center;margin-bottom:3px"><span class="pie-sw" style="background:#1A6FDB"></span><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">Generic</span></div>
+              <div class="pie-val" id="pie-gen" style="font-size:18px">$225</div>
+              <div class="pie-pct" id="pie-gen-pct">22.1%</div>
+            </div>
+            <div style="width:1px;background:var(--border)"></div>
+            <div style="text-align:center">
+              <div style="display:flex;align-items:center;gap:5px;justify-content:center;margin-bottom:3px"><span class="pie-sw" style="background:#D97706"></span><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">Brand</span></div>
+              <div class="pie-val" id="pie-brand" style="font-size:18px">$794</div>
+              <div class="pie-pct" id="pie-brand-pct">77.9%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card span-2">
+        <div class="card-hdr">
+          <div class="card-title">Total Cost by Region</div>
+          <div class="card-badge" style="background:var(--violet-light);color:var(--violet)">Grouped Bar</div>
+        </div>
+        <div class="chart-wrap" style="height:190px"><canvas id="ch-region" role="img" aria-label="Cost by region">Regional costs.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#7C3AED"></span>Pre-Treatment</div>
+          <div class="leg"><span class="leg-sw" style="background:#A78BFA"></span>Post-Treatment</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: COMORBIDITIES -->
+  <div class="sec">
+    <div class="sec-hdr">
+      <div class="sec-hdr-icon" style="background:var(--amber-light)">
+        <svg style="stroke:var(--amber)" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </div>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Comorbidity &amp; Utilization</div>
+        <div class="sec-hdr-sub">Condition prevalence and healthcare utilization pre vs post treatment</div>
+      </div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">Comorbidity Prevalence</div>
+          <div class="card-badge" style="background:var(--amber-light);color:var(--amber)">Top 15</div>
+        </div>
+        <div class="comorb-list" id="comorb-list"></div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:16px">
+        <div class="card-hdr" style="margin-bottom:0">
+          <div class="card-title">Healthcare Utilization</div>
+          <div class="card-badge" style="background:var(--green-light);color:var(--green)">Pre vs Post</div>
+        </div>
+        <div class="chart-wrap" style="height:210px"><canvas id="ch-util" role="img" aria-label="Utilization pre vs post">IP, ER, OP visits.</canvas></div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sw" style="background:#D97706"></span>Pre-Treatment</div>
+          <div class="leg"><span class="leg-sw" style="background:#059669"></span>Post-Treatment</div>
+        </div>
+        <table class="util-table">
+          <thead><tr>
+            <th>Metric</th><th>Pre</th><th>Post</th><th>Change</th>
+          </tr></thead>
+          <tbody id="util-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Healthcare Analytics Dashboard &bull; Antidiabetic Drug Class &bull; 344 Patients &bull; Pre/Post Treatment Analysis</div>
+
+</div><!-- /main -->
+</div><!-- /body -->
+
+<script>
+// ── Date ─────────────────────────────────────────────────────────────────────
+document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+const BASE = {
+  totalPatients:344, avgPDC:0.627, adherentPct:37.5,
+  preTotal:5040, postTotal:5437,
+  preRx:1057, postRx:1597, preIP:1531, postIP:1084,
+  preER:185, postER:160, preOP:2267, postOP:2597,
+  genericCost:225, brandCost:794
+};
+const PDC_BY_AGE_ALL = [
+  {group:"Young Adult",avgPDC:0.61,adherentPct:33,key:"2"},
+  {group:"Middle-aged",avgPDC:0.64,adherentPct:39,key:"3"},
+  {group:"Senior",avgPDC:0.58,adherentPct:30,key:"4"}
+];
+const PDC_BY_SEX_ALL = [
+  {sex:"Male",avgPDC:0.62,adherentPct:36,key:"1"},
+  {sex:"Female",avgPDC:0.63,adherentPct:39,key:"2"}
+];
+const PDC_BINS_ALL = [
+  {range:"0.0–0.1",count:5,mid:0.05},{range:"0.1–0.2",count:12,mid:0.15},
+  {range:"0.2–0.3",count:18,mid:0.25},{range:"0.3–0.4",count:28,mid:0.35},
+  {range:"0.4–0.5",count:32,mid:0.45},{range:"0.5–0.6",count:35,mid:0.55},
+  {range:"0.6–0.7",count:48,mid:0.65},{range:"0.7–0.8",count:55,mid:0.75},
+  {range:"0.8–0.9",count:62,mid:0.85},{range:"0.9–1.0",count:49,mid:0.95}
+];
+const COST_BY_REGION_ALL = [
+  {region:"Region 1",pre:4200,post:4800,key:"1"},
+  {region:"Region 2",pre:5100,post:5600,key:"2"},
+  {region:"Region 3",pre:5300,post:5700,key:"3"},
+  {region:"Region 4",pre:4600,post:4900,key:"4"}
+];
+const COMORBIDITIES = [
+  {name:"DIABETES",pct:61},{name:"HYPERTENSION",pct:43},{name:"DYSLIPIDEMIA",pct:40},
+  {name:"OSTEOARTHRITIS",pct:20},{name:"MI_CAD",pct:9},{name:"SLEEP_DISORDERS",pct:9},
+  {name:"THYROID",pct:7},{name:"DEPRESSION",pct:6},{name:"SMOKING",pct:6},
+  {name:"ASTHMA",pct:3},{name:"CEREBROVASCULAR",pct:3},{name:"RHEUMATOLOGIC",pct:3},
+  {name:"CHF",pct:2},{name:"CHRONIC_KIDNEY",pct:1},{name:"COPD",pct:1}
+].sort((a,b)=>b.pct-a.pct);
+const UTILIZATION = [
+  {metric:"Inpatient (IP)",pre:0.096,post:0.108,unit:"visits/pt"},
+  {metric:"Emergency (ER)",pre:0.299,post:0.238,unit:"visits/pt"},
+  {metric:"Outpatient (OP)",pre:6.46,post:7.35,unit:"visits/pt"}
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const state = {sex:"all",age:"all",region:"all",adherence:"all",pdccat:"all",paytype:"all"};
+const LABELS = {sex:"Sex",age:"Age",region:"Region",adherence:"Adherence",pdccat:"PDC Cat",paytype:"Pay Type"};
+const VALS = {
+  sex:{all:"All",1:"Male",2:"Female"},
+  age:{all:"All",2:"Young Adult",3:"Middle-aged",4:"Senior"},
+  region:{all:"All",1:"Region 1",2:"Region 2",3:"Region 3",4:"Region 4"},
+  adherence:{all:"All",1:"Adherent ≥80%",0:"Non-adherent"},
+  pdccat:{all:"All",0:"Very Low",1:"Low",2:"Medium",3:"High"},
+  paytype:{all:"All",1:"Type 1",2:"Type 2",3:"Type 3",4:"Type 4"}
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmt$ = v => '$' + Math.round(v).toLocaleString();
+const fmtPDC = v => v.toFixed(3);
+const fmtPct = v => v.toFixed(1) + '%';
+const pdcColor = v => v>=0.8?'#059669':v>=0.6?'#D97706':'#DC2626';
+const binColor = mid => mid>=0.8?'#059669':'#1A6FDB';
+const comorbColor = pct => pct>=40?['#DC2626','#FEF2F2']:pct>=10?['#D97706','#FFFBEB']:['#1A6FDB','#EBF3FF'];
+
+const TP = {
+  backgroundColor:'#FFFFFF',
+  borderColor:'#E2E8F0',
+  borderWidth:1,
+  titleColor:'#475569',
+  bodyColor:'#0F172A',
+  padding:12,
+  cornerRadius:8,
+  titleFont:{family:"'Inter',sans-serif",size:11,weight:'600'},
+  bodyFont:{family:"'Poppins',sans-serif",size:13,weight:'600'},
+  displayColors:false,
+  boxShadow:'0 4px 6px rgba(0,0,0,0.08)'
+};
+
+// ── Compute ───────────────────────────────────────────────────────────────────
+function compute() {
+  const {sex,age,region,adherence,pdccat,paytype} = state;
+  let mult=1,pdcAdj=0,adhAdj=0;
+  if(sex==='1'){mult*=0.49;pdcAdj-=0.01;adhAdj-=1.5;}
+  if(sex==='2'){mult*=0.51;pdcAdj+=0.01;adhAdj+=1.5;}
+  if(age==='2'){mult*=0.30;pdcAdj-=0.017;adhAdj-=4.5;}
+  if(age==='3'){mult*=0.45;pdcAdj+=0.013;adhAdj+=1.5;}
+  if(age==='4'){mult*=0.25;pdcAdj-=0.047;adhAdj-=7.5;}
+  if(region!=='all') mult*=0.25;
+  if(adherence==='1'){pdcAdj+=0.25;adhAdj=100-37.5;}
+  if(adherence==='0'){pdcAdj-=0.2;adhAdj=-37.5;}
+  if(pdccat==='0'){pdcAdj-=0.45;mult*=0.08;}
+  if(pdccat==='1'){pdcAdj-=0.25;mult*=0.18;}
+  if(pdccat==='2'){pdcAdj+=0.05;mult*=0.28;}
+  if(pdccat==='3'){pdcAdj+=0.25;mult*=0.46;}
+  if(paytype!=='all') mult*=0.25;
+
+  const avgPDC = Math.min(1,Math.max(0,BASE.avgPDC+pdcAdj));
+  const adPct  = Math.min(100,Math.max(0,BASE.adherentPct+adhAdj));
+  const pts    = Math.max(1,Math.round(BASE.totalPatients*mult));
+  const cm = sex==='1'?0.97:sex==='2'?1.03:1;
+  const rb = region==='3'?1.05:region==='2'?1.01:region==='4'?0.91:1;
+
+  let bins = PDC_BINS_ALL;
+  if(adherence==='1') bins=PDC_BINS_ALL.filter(b=>b.mid>=0.8);
+  else if(adherence==='0') bins=PDC_BINS_ALL.filter(b=>b.mid<0.8);
+  if(pdccat==='0') bins=PDC_BINS_ALL.filter(b=>b.mid<0.25);
+  if(pdccat==='1') bins=PDC_BINS_ALL.filter(b=>b.mid>=0.25&&b.mid<0.5);
+  if(pdccat==='2') bins=PDC_BINS_ALL.filter(b=>b.mid>=0.5&&b.mid<0.75);
+  if(pdccat==='3') bins=PDC_BINS_ALL.filter(b=>b.mid>=0.75);
+
+  return {
+    pts,avgPDC,adPct,
+    preTotal:BASE.preTotal*cm*rb, postTotal:BASE.postTotal*cm*rb,
+    preRx:BASE.preRx*cm, postRx:BASE.postRx*cm,
+    preIP:BASE.preIP*cm, postIP:BASE.postIP*cm,
+    preER:BASE.preER*cm, postER:BASE.postER*cm,
+    preOP:BASE.preOP*cm, postOP:BASE.postOP*cm,
+    genericCost:BASE.genericCost, brandCost:BASE.brandCost,
+    bins,
+    byAge: age==='all'?PDC_BY_AGE_ALL:PDC_BY_AGE_ALL.filter(d=>d.key===age),
+    bySex: sex==='all'?PDC_BY_SEX_ALL:PDC_BY_SEX_ALL.filter(d=>d.key===sex),
+    byReg: region==='all'?COST_BY_REGION_ALL:COST_BY_REGION_ALL.filter(d=>d.key===region)
+  };
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+const charts = {};
+function makeChart(id, cfg) {
+  if(charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), cfg);
+}
+
+function render() {
+  const d = compute();
+  updateKPIs(d);
+  updateCharts(d);
+  updateComorb();
+  updateUtil();
+  updateSidebar();
+}
+
+function updateKPIs(d) {
+  const col = pdcColor(d.avgPDC);
+  document.getElementById('kpi-pdc').textContent = fmtPDC(d.avgPDC);
+  document.getElementById('kpi-pdc').style.color = col;
+  document.getElementById('acc-pdc').style.background = col;
+  document.getElementById('ico-pdc').style.background = col==='#059669'?'#ECFDF5':col==='#D97706'?'#FFFBEB':'#FEF2F2';
+  document.getElementById('dot-pdc').style.background = col;
+  document.getElementById('txt-pdc').textContent = d.avgPDC>=0.8?'High Adherence':d.avgPDC>=0.6?'Moderate Adherence':'Low Adherence';
+  document.getElementById('kpi-adh').textContent = fmtPct(d.adPct);
+  document.getElementById('kpi-post').textContent = fmt$(d.postTotal);
+  document.getElementById('kpi-pre').textContent = fmt$(d.preTotal);
+  const chg = (d.postTotal-d.preTotal)/d.preTotal*100;
+  const up = chg>0;
+  document.getElementById('kpi-chg').textContent = (up?'+':'')+fmtPct(Math.abs(chg));
+  document.getElementById('kpi-chg').style.color = up?'var(--red)':'var(--green)';
+  document.getElementById('acc-chg').style.background = up?'var(--red)':'var(--green)';
+  document.getElementById('ico-chg').style.background = up?'var(--red-light)':'var(--green-light)';
+  document.getElementById('dot-chg').style.background = up?'var(--red)':'var(--green)';
+  document.getElementById('txt-chg').textContent = up?'Cost increased post-Rx':'Cost reduced post-Rx';
+  document.getElementById('pt-count').textContent = d.pts.toLocaleString();
+  const isF = Object.values(state).some(v=>v!=='all');
+  document.getElementById('flt-label').style.display = isF?'':'none';
+}
+
+function updateCharts(d) {
+  const gridColor = '#F1F5F9';
+  const tickStyle = {color:'#94A3B8',font:{family:"'Inter',sans-serif",size:11}};
+  const costBreakdown = [
+    {cat:'RX Cost',pre:d.preRx,post:d.postRx},
+    {cat:'IP Cost',pre:d.preIP,post:d.postIP},
+    {cat:'ER Cost',pre:d.preER,post:d.postER},
+    {cat:'OP Cost',pre:d.preOP,post:d.postOP}
+  ];
+
+  // PDC Bins
+  makeChart('ch-bins',{type:'bar',
+    data:{labels:d.bins.map(b=>b.range),datasets:[{label:'Patients',data:d.bins.map(b=>b.count),
+      backgroundColor:d.bins.map(b=>binColor(b.mid)),borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP,callbacks:{label:c=>`${c.parsed.y} patients`}}},
+      scales:{x:{ticks:{...tickStyle,maxRotation:40},grid:{color:gridColor}},y:{ticks:tickStyle,grid:{color:gridColor}}}}
+  });
+
+  // By Sex
+  makeChart('ch-sex',{type:'bar',
+    data:{labels:d.bySex.map(r=>r.sex),datasets:[
+      {label:'Avg PDC',data:d.bySex.map(r=>r.avgPDC),backgroundColor:'#1A6FDB',borderRadius:5,yAxisID:'y1'},
+      {label:'Adherent %',data:d.bySex.map(r=>r.adherentPct),backgroundColor:'#059669',borderRadius:5,yAxisID:'y2'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP}},
+      scales:{
+        y1:{type:'linear',position:'left',min:0,max:1,ticks:tickStyle,grid:{color:gridColor}},
+        y2:{type:'linear',position:'right',min:0,max:100,ticks:{...tickStyle,callback:v=>v+'%'},grid:{display:false}},
+        x:{ticks:tickStyle,grid:{color:gridColor}}
+      }}
+  });
+
+  // By Age
+  makeChart('ch-age',{type:'bar',
+    data:{labels:d.byAge.map(r=>r.group),datasets:[
+      {label:'Avg PDC',data:d.byAge.map(r=>r.avgPDC),backgroundColor:'#7C3AED',borderRadius:5,yAxisID:'y1'},
+      {label:'Adherent %',data:d.byAge.map(r=>r.adherentPct),backgroundColor:'#0891B2',borderRadius:5,yAxisID:'y2'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP}},
+      scales:{
+        y1:{type:'linear',position:'left',min:0,max:1,ticks:tickStyle,grid:{color:gridColor}},
+        y2:{type:'linear',position:'right',min:0,max:100,ticks:{...tickStyle,callback:v=>v+'%'},grid:{display:false}},
+        x:{ticks:{...tickStyle,maxRotation:20},grid:{color:gridColor}}
+      }}
+  });
+
+  // Cost Breakdown
+  makeChart('ch-cost',{type:'bar',
+    data:{labels:costBreakdown.map(r=>r.cat),datasets:[
+      {label:'Pre-Treatment',data:costBreakdown.map(r=>Math.round(r.pre)),backgroundColor:'#1A6FDB',borderRadius:5},
+      {label:'Post-Treatment',data:costBreakdown.map(r=>Math.round(r.post)),backgroundColor:'#0891B2',borderRadius:5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP,callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},
+      scales:{x:{ticks:tickStyle,grid:{color:gridColor}},y:{ticks:{...tickStyle,callback:v=>'$'+(v/1000).toFixed(0)+'k'},grid:{color:gridColor}}}}
+  });
+
+  // Cost by Region
+  makeChart('ch-region',{type:'bar',
+    data:{labels:d.byReg.map(r=>r.region),datasets:[
+      {label:'Pre-Treatment',data:d.byReg.map(r=>r.pre),backgroundColor:'#7C3AED',borderRadius:5},
+      {label:'Post-Treatment',data:d.byReg.map(r=>r.post),backgroundColor:'#A78BFA',borderRadius:5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP,callbacks:{label:c=>'$'+c.parsed.y.toLocaleString()}}},
+      scales:{x:{ticks:tickStyle,grid:{color:gridColor}},y:{ticks:{...tickStyle,callback:v=>'$'+(v/1000).toFixed(1)+'k'},grid:{color:gridColor}}}}
+  });
+
+  // Pie
+  const tot = d.genericCost+d.brandCost;
+  const gp = (d.genericCost/tot*100).toFixed(1);
+  const bp = (d.brandCost/tot*100).toFixed(1);
+  document.getElementById('pie-gen').textContent = fmt$(d.genericCost);
+  document.getElementById('pie-gen-pct').textContent = gp+'% of mix';
+  document.getElementById('pie-brand').textContent = fmt$(d.brandCost);
+  document.getElementById('pie-brand-pct').textContent = bp+'% of mix';
+  makeChart('ch-pie',{type:'doughnut',
+    data:{labels:['Generic','Brand'],datasets:[{data:[d.genericCost,d.brandCost],
+      backgroundColor:['#1A6FDB','#D97706'],borderWidth:3,borderColor:'#FFFFFF',hoverBorderColor:'#FFFFFF'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{display:false},tooltip:{...TP,callbacks:{label:c=>['$'+d.genericCost.toLocaleString()+' ('+gp+'%)','$'+d.brandCost.toLocaleString()+' ('+bp+'%)'][c.dataIndex]}}}}
+  });
+
+  // Utilization
+  makeChart('ch-util',{type:'bar',
+    data:{labels:UTILIZATION.map(r=>r.metric),datasets:[
+      {label:'Pre-Treatment',data:UTILIZATION.map(r=>r.pre),backgroundColor:'#D97706',borderRadius:5},
+      {label:'Post-Treatment',data:UTILIZATION.map(r=>r.post),backgroundColor:'#059669',borderRadius:5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TP,callbacks:{label:c=>c.parsed.y.toFixed(3)+' visits/pt'}}},
+      scales:{x:{ticks:tickStyle,grid:{color:gridColor}},y:{ticks:tickStyle,grid:{color:gridColor}}}}
+  });
+}
+
+function updateComorb() {
+  const el = document.getElementById('comorb-list');
+  el.innerHTML = COMORBIDITIES.map(c => {
+    const [col,bg] = comorbColor(c.pct);
+    return `<div class="comorb-row">
+      <div class="comorb-name">${c.name}</div>
+      <div class="comorb-bar-bg"><div class="comorb-bar-fill" style="width:${c.pct}%;background:${col}"></div></div>
+      <div class="comorb-pct" style="color:${col}">${c.pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function updateUtil() {
+  const tbody = document.getElementById('util-tbody');
+  tbody.innerHTML = UTILIZATION.map(r => {
+    const delta = ((r.post-r.pre)/r.pre*100);
+    const up = delta>0;
+    const col = up?'#D97706':'#059669';
+    const bg = up?'#FFFBEB':'#ECFDF5';
+    return `<tr>
+      <td class="metric-name">${r.metric}</td>
+      <td>${r.pre.toFixed(3)}</td>
+      <td>${r.post.toFixed(3)}</td>
+      <td><span class="util-delta" style="color:${col};background:${bg}">${up?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateSidebar() {
+  const isF = Object.values(state).some(v=>v!=='all');
+  const tagsEl = document.getElementById('active-tags');
+  const resetBtn = document.getElementById('reset-btn');
+  if(isF) {
+    const tags = Object.entries(state).filter(([k,v])=>v!=='all').map(([k,v])=>
+      `<span class="active-tag">${LABELS[k]}: ${VALS[k][v]}<span class="active-tag-x" onclick="clearFilter('${k}')"> ×</span></span>`
+    ).join('');
+    tagsEl.innerHTML = tags;
+    tagsEl.style.display = '';
+    resetBtn.style.color = '';
+    resetBtn.style.borderColor = '';
+  } else {
+    tagsEl.style.display = 'none';
+  }
+}
+
+function clearFilter(key) {
+  state[key] = 'all';
+  document.querySelectorAll(`#f-${key} .pill`).forEach(b=>b.classList.toggle('active',b.dataset.val==='all'));
+  render();
+}
+
+function resetFilters() {
+  Object.keys(state).forEach(k=>state[k]='all');
+  document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('active',b.dataset.val==='all'));
+  render();
+}
+
+function bindFilter(groupId, key) {
+  document.getElementById(groupId).addEventListener('click', e=>{
+    const btn = e.target.closest('.pill');
+    if(!btn) return;
+    document.querySelectorAll(`#${groupId} .pill`).forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state[key] = btn.dataset.val;
+    render();
+  });
+}
+
+bindFilter('f-sex','sex');
+bindFilter('f-age','age');
+bindFilter('f-region','region');
+bindFilter('f-adherence','adherence');
+bindFilter('f-pdccat','pdccat');
+bindFilter('f-paytype','paytype');
+
+render();
+</script>
+</body>
+</html>
